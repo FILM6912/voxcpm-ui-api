@@ -29,7 +29,7 @@ def get_model():
         if _model is None:
             from voxcpm import VoxCPM
 
-            path = os.environ.get("VOXCPM_MODEL_PATH", "VoxCPM2")
+            path = os.environ.get("VOXCPM_MODEL_PATH", "openbmb/VoxCPM2")
             load_denoiser = os.environ.get("VOXCPM_LOAD_DENOISER", "").lower() in (
                 "1",
                 "true",
@@ -122,7 +122,13 @@ def tts_stream(
                     )
                     yield (line + "\n").encode("utf-8")
             except Exception as e:
-                err = json.dumps({"error": str(e)}, ensure_ascii=False)
+                message = str(e).strip()
+                if not message:
+                    message = f"{type(e).__name__}: exception raised without message"
+                err = json.dumps(
+                    {"error": message, "error_type": type(e).__name__},
+                    ensure_ascii=False,
+                )
                 yield (err + "\n").encode("utf-8")
             finally:
                 for p in temp_paths:
