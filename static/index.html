@@ -1033,6 +1033,20 @@
 
     let lastRecordingUrl = null;
 
+    function decodeBase64ToBytes(input) {
+      const cleaned = String(input || "")
+        .trim()
+        .replace(/^data:.*;base64,/, "")
+        .replace(/-/g, "+")
+        .replace(/_/g, "/")
+        .replace(/\s+/g, "");
+      const padded = cleaned + "=".repeat((4 - (cleaned.length % 4)) % 4);
+      const bin = atob(padded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
     function clearReplay() {
       const audio = $("replayAudio");
       audio.pause();
@@ -1206,9 +1220,7 @@
             if (obj.error) throw new Error(obj.error);
             const sr = obj.sr;
             if (!streamSr) streamSr = sr;
-            const bin = atob(obj.pcm);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const bytes = decodeBase64ToBytes(obj.pcm);
             const float32 = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
             recordedParts.push(new Float32Array(float32));
             scheduleChunk(float32, sr);
